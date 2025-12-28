@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel | Grand Horizon</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root { --gold: #d4af37; --brown: #1a110b; --ivory: #fdfaf5; }
+        body { background: var(--brown); color: var(--ivory); font-family: 'Inter', sans-serif; padding: 40px; margin: 0; }
+        
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--gold); padding-bottom: 20px; margin-bottom: 30px; }
+        
+        table { width: 100%; border-collapse: collapse; background: rgba(255,255,255,0.05); border-radius: 8px; overflow: hidden; }
+        th { background: var(--gold); color: var(--brown); padding: 15px; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 1px; }
+        td { padding: 15px; border-bottom: 1px solid rgba(255,255,255,0.1); text-align: center; }
+        
+        .c-btn { background: #28a745; color: white; border: none; padding: 8px 15px; cursor: pointer; border-radius: 4px; font-weight: bold; transition: 0.3s; }
+        .r-btn { background: #dc3545; color: white; border: none; padding: 8px 15px; cursor: pointer; border-radius: 4px; font-weight: bold; margin-left: 5px; }
+        .c-btn:hover { background: #218838; }
+        
+        .status-badge { padding: 5px 10px; border-radius: 20px; font-size: 0.7rem; font-weight: bold; text-transform: uppercase; display: inline-block; white-space: nowrap; }
+        .Pending { background: #856404; color: #fff; }
+        .AwaitingDeposit { background: #fd7e14; color: #fff; }
+        .VerifyingPayment { background: #007bff; color: #fff; }
+        .Confirmed { background: #155724; color: #fff; }
+        
+        #gate { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--brown); display: flex; justify-content: center; align-items: center; z-index: 1000; }
+        .login-box { border: 1px solid var(--gold); padding: 40px; text-align: center; background: rgba(255,255,255,0.02); border-radius: 8px; }
+        input { background: #000; border: 1px solid var(--gold); color: white; padding: 10px; margin: 10px 0; width: 220px; border-radius: 4px; }
+        
+        .receipt-img { width: 50px; height: 50px; object-fit: cover; border: 1px solid var(--gold); cursor: pointer; border-radius: 4px; }
+        .logout-btn { background: none; color: #dc3545; border: 1px solid #dc3545; padding: 5px 10px; cursor: pointer; border-radius: 4px; font-size: 0.7rem; margin-top: 5px;}
+        
+        .contact-link { color: #25D366; text-decoration: none; font-size: 0.75rem; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div id="gate">
+        <div class="login-box">
+            <h2 style="color:var(--gold); font-family: serif;">Staff Authentication</h2>
+            <input type="text" id="u" placeholder="Username"><br>
+            <input type="password" id="p" placeholder="Password"><br>
+            <button onclick="auth()" style="background:var(--gold); border:none; padding:10px 30px; cursor:pointer; font-weight:bold; width: 100%; margin-top: 10px;">Login</button>
+        </div>
+    </div>
+
+   <div class="header">
+    <div>
+        <h1>Management Dashboard</h1>
+        <input type="text" id="dashboardSearch" placeholder="Search by Name, Phone, or ID..." onkeyup="render()" style="width: 320px; padding: 10px; margin-bottom: 15px; background: rgba(0,0,0,0.5); border: 1px solid var(--gold); color: white; border-radius: 4px;">
+        <br>
+        <a href="adminevents.html" style="color:var(--gold); text-decoration:none; margin-right: 20px;">Manage Events/Offers</a>
+        <a href="verify.html" style="color:var(--gold); text-decoration:none;">Voucher Scanner →</a><br>
+        <br>
+        <button class="logout-btn" onclick="logout()">Logout Session</button>
+    </div>
+    <button onclick="render()" style="background:none; color:var(--gold); border:1px solid var(--gold); padding:8px 20px; cursor:pointer; border-radius: 4px;">Refresh List</button>
+</div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Guest Details</th>
+                <th>Room & Price</th>
+                <th>Stay Dates</th>
+                <th>Receipt</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="list"></tbody>
+    </table>
+
+    <script>
+    window.onload = function() {
+        if (sessionStorage.getItem('isStaffLoggedIn') === 'true') {
+            document.getElementById('gate').style.display = 'none';
+            render();
+        }
+    };
+
+    function auth() {
+        const user = document.getElementById('u').value;
+        const pass = document.getElementById('p').value;
+        if(user === 'admin' && pass === '123') {
+            sessionStorage.setItem('isStaffLoggedIn', 'true');
+            document.getElementById('gate').style.display = 'none';
+            render();
+        } else { 
+            alert("Access Denied"); 
+        }
+    }
+
+    function logout() {
+        sessionStorage.removeItem('isStaffLoggedIn');
+        location.reload();
+    }
+
+    function render() {
+        const db = JSON.parse(localStorage.getItem('hotelBookings')) || [];
+        const list = document.getElementById('list');
+        const searchInput = document.getElementById('dashboardSearch');
+        
+        // Safety: ensure the search input exists before getting value
+        const searchTerm = searchInput ? searchInput.value.toLowerCase() : "";
+        list.innerHTML = '';
+
+        if (db.length === 0) {
+            list.innerHTML = '<tr><td colspan="7" style="padding: 40px; opacity: 0.5;">No bookings found.</td></tr>';
+            return;
+        }
+
+        // 1. Filter the database based on search input (with safety checks for null fields)
+        const filteredDb = db.filter(b => {
+            const name = b.name ? b.name.toLowerCase() : "";
+            const phone = b.phone ? b.phone : "";
+            const id = b.id ? b.id.toLowerCase() : "";
+            
+            return name.includes(searchTerm) || 
+                   phone.includes(searchTerm) || 
+                   id.includes(searchTerm);
+        });
+
+        if (filteredDb.length === 0) {
+            list.innerHTML = '<tr><td colspan="7" style="padding: 40px; opacity: 0.5;">No matching bookings found for "' + searchTerm + '"</td></tr>';
+            return;
+        }
+
+        // 2. Reverse the filtered results so newest stay on top
+        const displayDb = [...filteredDb].reverse();
+
+        displayDb.forEach((b) => {
+            // 3. Find original index in REAL database so status buttons update the right person
+            const originalIndex = db.findIndex(item => item.id === b.id);
+            
+            let actionButtons = '';
+            if (b.status === 'Pending') {
+                actionButtons = `<button class="c-btn" style="background:var(--gold); color:#000;" onclick="updateStatus(${originalIndex}, 'Awaiting Deposit')">Approve</button>`;
+            } else if (b.status === 'Verifying Payment') {
+                actionButtons = `<button class="c-btn" onclick="updateStatus(${originalIndex}, 'Confirmed')">Confirm Pay</button>`;
+            }
+            actionButtons += `<button class="r-btn" onclick="deleteBooking(${originalIndex})">Reject</button>`;
+
+            const receiptHTML = b.screenshot 
+                ? `<img src="${b.screenshot}" class="receipt-img" onclick="window.open('${b.screenshot}')">`
+                : `<span style="opacity:0.3; font-size:0.7rem;">None</span>`;
+
+            list.innerHTML += `
+                <tr>
+                    <td style="color:var(--gold); font-weight:bold;">${b.id}</td>
+                    <td style="text-align: left;">
+                        <strong style="font-size:1.1rem;">${b.name || 'N/A'}</strong><br>
+                        <span style="color:var(--gold); font-weight:600;">☎️ ${b.phone || 'N/A'}</span><br>
+                        <span style="font-size:0.75rem; opacity:0.6;">✉ ${b.email || 'N/A'}</span>
+                    </td>
+                    <td>
+                        ${b.room}<br>
+                        <span style="color:var(--gold); font-weight:bold;">${Number(b.pricePerNight).toLocaleString()} MMK</span>
+                    </td>
+                    <td style="font-size: 0.85rem;">${b.in} <br>to<br> ${b.out}</td>
+                    <td>${receiptHTML}</td>
+                    <td><span class="status-badge ${b.status.replace(/\s+/g, '')}">${b.status}</span></td>
+                    <td>${actionButtons}</td>
+                </tr>
+            `;
+        });
+    }
+
+    function updateStatus(index, newStatus) {
+        let db = JSON.parse(localStorage.getItem('hotelBookings'));
+        db[index].status = newStatus;
+        localStorage.setItem('hotelBookings', JSON.stringify(db));
+        render(); 
+    }
+
+    function deleteBooking(index) {
+        if(confirm("Permanently reject/delete this booking?")) {
+            let db = JSON.parse(localStorage.getItem('hotelBookings'));
+            db.splice(index, 1);
+            localStorage.setItem('hotelBookings', JSON.stringify(db));
+            render();
+        }
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check Status | Grand Horizon Hotel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        :root { --gold: #d4af37; --brown: #2c1e14; --ivory: #fdfaf5; --dark-brown: #1a110b; }
+        body {
+            background: var(--brown); color: var(--ivory); font-family: 'Inter', sans-serif;
+            display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; flex-direction: column; padding: 20px;
+            background-image: linear-gradient(rgba(26,17,11,0.9), rgba(26,17,11,0.9)), url('https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1920&q=80');
+            background-size: cover; background-attachment: fixed;
+        }
+        nav { background: var(--dark-brown); padding: 1.5rem; text-align: center; border-bottom: 1px solid var(--gold); width: 100%; position: fixed; top: 0; z-index: 100; }
+        nav a { color: var(--ivory); text-decoration: none; margin: 0 15px; text-transform: uppercase; font-size: 0.8rem; letter-spacing: 2px; transition: 0.3s; }
+        nav a:hover { color: var(--gold); }
+        
+        .card { 
+            background: rgba(255,255,255,0.05); padding: 40px; border: 1px solid rgba(212,175,55,0.3); text-align: center; 
+            width: 100%; max-width: 500px; border-radius: 12px; backdrop-filter: blur(15px); margin-top: 80px; box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+        
+        input[type="text"] { 
+            width: 100%; padding: 15px; margin: 15px 0; background: rgba(0,0,0,0.4); 
+            border: 1px solid var(--gold); color: white; border-radius: 4px; box-sizing: border-box;
+            text-align: center; font-size: 1.3rem; letter-spacing: 4px; text-transform: uppercase; font-weight: 600;
+        }
+        
+        button { background: var(--gold); color: var(--brown); border: none; padding: 15px; width: 100%; cursor: pointer; font-weight: bold; text-transform: uppercase; margin-top: 10px; transition: 0.3s; border-radius: 4px; }
+        button:hover { background: var(--ivory); transform: translateY(-2px); }
+        
+        #res { margin-top: 25px; padding: 25px; display: none; border-radius: 8px; border: 1px solid rgba(212,175,55,0.3); text-align: left; background: rgba(0,0,0,0.5); position: relative; }
+        
+        .status-badge { position: absolute; top: 20px; right: 20px; padding: 6px 14px; border-radius: 20px; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+        
+        .payment-box { text-align: center; border-top: 1px solid rgba(212,175,55,0.2); margin-top: 20px; padding-top: 20px; }
+        .payment-box img { width: 180px; border: 4px solid white; margin: 15px 0; border-radius: 8px; }
+        
+        #downloadBtn { background: #28a745; color: white; display: none; margin-top: 20px; }
+        
+        .action-group { display: none; gap: 10px; margin-top: 15px; }
+        .btn-outline { background: transparent; border: 1px solid var(--gold); color: var(--gold); }
+        .btn-outline:hover { background: rgba(212,175,55,0.1); color: var(--ivory); }
+
+        .timestamp { font-size: 0.65rem; opacity: 0.5; margin-top: 10px; text-align: center; display: block; }
+        
+        #qrcode { display: none; }
+    </style>
+</head>
+<body>
+
+   <nav>
+        <a href="index.html">Home</a>
+        <a href="booking.html">Book Now</a>
+        <a href="status.html" style="color:var(--gold)">Check Status</a>
+        <a href="events.html">Event & Offers</a>
+    </nav>
+
+    <div class="card">
+        <div id="searchUI">
+            <h1 style="font-family: 'Playfair Display'; color: var(--gold); margin-bottom: 5px;">Track Reservation</h1>
+            <p style="font-size: 0.85rem; opacity: 0.8;">Enter your Voucher ID to view status</p>
+            <input type="text" id="voucherInput" placeholder="GHXXXXXX" maxlength="8">
+            <button onclick="check()">Search Booking</button>
+        </div>
+
+        <div id="res"></div>
+        
+        <button id="downloadBtn" onclick="generatePdf()">Download Official Voucher</button>
+
+        <div id="actionGroup" class="action-group">
+            <button onclick="check(true)" class="btn-outline" style="flex:2;">↻ Refresh Status</button>
+            <button onclick="resetSearch()" class="btn-outline" style="flex:1; border-color:#555; color:#aaa;">New</button>
+        </div>
+        
+        <span id="updateTime" class="timestamp"></span>
+    </div>
+
+    <div id="qrcode"></div>
+
+    <script>
+        window.jsPDF = window.jspdf.jsPDF;
+        let currentBooking = null;
+
+        function getDB() {
+            return JSON.parse(localStorage.getItem('hotelBookings')) || [];
+        }
+
+        function getStatusColor(status) {
+            switch(status) {
+                case 'Confirmed': return '#28a745';
+                case 'Pending': return '#f39c12';
+                case 'Awaiting Deposit': return '#3498db';
+                case 'Verifying Payment': return '#9b59b6';
+                case 'Rejected': return '#e74c3c';
+                default: return '#777';
+            }
+        }
+
+        function check(isRefresh = false) {
+            const vInput = document.getElementById('voucherInput');
+            const vID = vInput.value.toUpperCase().trim();
+            
+            if(!vID) return alert("Please enter your Voucher ID.");
+            
+            const db = getDB();
+            const found = db.find(b => b.id.toUpperCase() === vID);
+            
+            const box = document.getElementById('res');
+            const searchUI = document.getElementById('searchUI');
+            const downloadBtn = document.getElementById('downloadBtn');
+            const actionGroup = document.getElementById('actionGroup');
+            const updateTimeSpan = document.getElementById('updateTime');
+
+            if(found) {
+                currentBooking = found;
+                searchUI.style.display = "none";
+                box.style.display = "block";
+                actionGroup.style.display = "flex";
+                downloadBtn.style.display = (found.status === 'Confirmed') ? "block" : "none";
+                
+                // Show Timestamp
+                const now = new Date();
+                updateTimeSpan.innerText = "Last checked: " + now.toLocaleTimeString();
+
+                // Refresh animation
+                if(isRefresh) {
+                    box.style.transform = "scale(0.98)";
+                    box.style.opacity = "0.7";
+                    setTimeout(() => { 
+                        box.style.transform = "scale(1)"; 
+                        box.style.opacity = "1";
+                    }, 200);
+                }
+
+                let content = `
+                    <div class="status-badge" style="background:${getStatusColor(found.status)}">${found.status}</div>
+                    <h3 style="color:var(--gold); margin-top:0; font-family:'Playfair Display';">Reservation Details</h3>
+                    <div style="font-size:0.9rem; line-height:1.6;">
+                        <p><strong>Voucher ID:</strong> ${found.id}</p>
+                        <p><strong>Guest:</strong> ${found.name}</p>
+                        <p><strong>Room:</strong> ${found.room}</p>
+                        <p><strong>Stay:</strong> ${found.in} — ${found.out}</p>
+                    </div>
+                `;
+
+                if (found.status === 'Awaiting Deposit') {
+                    const nights = calculateNights(found.in, found.out);
+                    const total = nights * (parseFloat(found.pricePerNight) || 0);
+                    const deposit = total / 2;
+
+                    content += `
+                        <div class="payment-box">
+                            <h4 style="color:var(--gold); margin:0;">50% Deposit Required</h4>
+                            <p style="margin:10px 0;">Amount: <strong style="font-size:1.2rem;">${deposit.toLocaleString()} MMK</strong></p>
+                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=09257302270" alt="KPay QR">
+                            <p style="font-size:0.8rem;"><strong>KBZ Pay: 09-257-302-270</strong></p>
+                            <div style="background:rgba(255,255,255,0.05); padding:15px; border-radius:5px; margin-top:15px;">
+                                <label style="font-size:0.7rem; display:block; margin-bottom:8px; opacity:0.8;">Upload KPay Screenshot:</label>
+                                <input type="file" id="ssInput" accept="image/*" style="font-size:0.8rem; width:100%;">
+                                <button onclick="submitScreenshot()" style="margin-top:10px; padding:10px; font-size:0.75rem;">Submit for Verification</button>
+                            </div>
+                        </div>
+                    `;
+                } else if (found.status === 'Verifying Payment') {
+                    content += `<div style="text-align:center; padding:20px; border:1px dashed var(--gold); margin-top:20px; background:rgba(212,175,55,0.05);">
+                        <p style="color:var(--gold); font-style:italic; margin:0; font-size:0.85rem;">Admin is checking your payment. This usually takes 15-30 minutes. Please refresh later.</p>
+                    </div>`;
+                } else if (found.status === 'Confirmed') {
+                    content += `<div style="text-align:center; padding:15px; background:rgba(40,167,69,0.1); border:1px solid #28a745; margin-top:20px; border-radius:5px;">
+                        <p style="color:#28a745; font-weight:bold; margin:0;">✓ Booking Confirmed</p>
+                    </div>`;
+                }
+
+                box.innerHTML = content;
+            } else {
+                alert("Voucher ID not found. Please double-check your code.");
+            }
+        }
+
+        function resetSearch() {
+            document.getElementById('searchUI').style.display = "block";
+            document.getElementById('res').style.display = "none";
+            document.getElementById('actionGroup').style.display = "none";
+            document.getElementById('downloadBtn').style.display = "none";
+            document.getElementById('updateTime').innerText = "";
+            document.getElementById('voucherInput').value = "";
+        }
+
+        function calculateNights(tin, tout) {
+            const d1 = new Date(tin);
+            const d2 = new Date(tout);
+            const diff = Math.ceil((d2 - d1) / (1000 * 3600 * 24));
+            return diff <= 0 ? 1 : diff;
+        }
+
+        function submitScreenshot() {
+            const fileInput = document.getElementById('ssInput');
+            const file = fileInput.files[0];
+            if(!file) return alert("Please select your payment screenshot.");
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.src = e.target.result;
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    const scale = 600 / img.width;
+                    canvas.width = 600;
+                    canvas.height = img.height * scale;
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    const compressedBase64 = canvas.toDataURL('image/jpeg', 0.7);
+
+                    let db = getDB();
+                    const index = db.findIndex(b => b.id === currentBooking.id);
+                    if(index !== -1) {
+                        db[index].status = 'Verifying Payment';
+                        db[index].screenshot = compressedBase64;
+                        localStorage.setItem('hotelBookings', JSON.stringify(db));
+                        alert("Receipt submitted! Refresh in a few minutes to check approval.");
+                        check(); 
+                    }
+                };
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function generatePdf() {
+            const doc = new jsPDF();
+            const qrcodeDiv = document.getElementById("qrcode");
+            qrcodeDiv.innerHTML = "";
+            new QRCode(qrcodeDiv, { text: currentBooking.id, width: 128, height: 128 });
+
+            setTimeout(() => {
+                const qrImg = qrcodeDiv.querySelector('img').src;
+                doc.setFillColor(26, 17, 11);
+                doc.rect(0, 0, 210, 50, 'F');
+                doc.setTextColor(212, 175, 55);
+                doc.setFontSize(22);
+                doc.text("GRAND HORIZON LUXURY HOTEL", 105, 25, { align: 'center' });
+                doc.setFontSize(12);
+                doc.text("OFFICIAL BOOKING VOUCHER", 105, 35, { align: 'center' });
+                doc.setTextColor(40, 40, 40);
+                doc.setFontSize(14);
+                doc.text(`Voucher ID: ${currentBooking.id}`, 20, 75);
+                doc.text(`Guest: ${currentBooking.name}`, 20, 85);
+                doc.text(`Room: ${currentBooking.room}`, 20, 95);
+                doc.text(`Check-In: ${currentBooking.in}`, 20, 110);
+                doc.text(`Check-Out: ${currentBooking.out}`, 20, 120);
+                doc.addImage(qrImg, 'PNG', 145, 70, 40, 40);
+                doc.setDrawColor(212, 175, 55);
+                doc.line(20, 140, 190, 140); 
+                doc.setFontSize(10);
+                doc.text("Thank you for your reservation. Present this code at check-in.", 105, 150, { align: 'center' });
+                doc.save(`Voucher_${currentBooking.id}.pdf`);
+            }, 500);
+        }
+    </script>
+</body>
+</html>

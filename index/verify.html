@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Voucher Verification | Grand Horizon</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root { --gold: #d4af37; --brown: #1a110b; --ivory: #fdfaf5; }
+        body { 
+            background: var(--brown); color: var(--ivory); font-family: 'Inter', sans-serif; 
+            display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; 
+        }
+        .verify-card {
+            background: rgba(255,255,255,0.05); padding: 50px; border: 1px solid var(--gold);
+            border-radius: 12px; text-align: center; width: 100%; max-width: 500px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.6);
+        }
+        h2 { font-family: 'Playfair Display'; color: var(--gold); font-size: 2rem; margin-bottom: 20px; }
+        input {
+            width: 100%; padding: 15px; background: rgba(0,0,0,0.4); border: 2px solid rgba(212,175,55,0.3);
+            color: white; font-size: 1.2rem; text-align: center; border-radius: 8px; box-sizing: border-box;
+            outline: none; transition: border 0.3s;
+        }
+        input:focus { border-color: var(--gold); }
+        .verify-btn {
+            background: var(--gold); color: var(--brown); border: none; padding: 15px 30px;
+            width: 100%; margin-top: 20px; font-weight: bold; cursor: pointer; text-transform: uppercase;
+            border-radius: 8px; font-size: 1rem;
+        }
+        #result {
+            margin-top: 30px; padding: 20px; border-radius: 8px; display: none;
+            font-weight: 600; animation: slideUp 0.3s ease;
+        }
+        @keyframes slideUp { from { transform: translateY(10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        
+        .valid { background: rgba(40, 167, 69, 0.2); border: 1px solid #28a745; color: #28a745; }
+        .invalid { background: rgba(220, 53, 69, 0.2); border: 1px solid #dc3545; color: #dc3545; }
+        
+        .nav-link { margin-top: 20px; display: block; color: var(--gold); text-decoration: none; font-size: 0.8rem; opacity: 0.7; }
+        .nav-link:hover { opacity: 1; }
+    </style>
+</head>
+<body>
+
+    <div class="verify-card">
+        <h2>Voucher Verification</h2>
+        <p style="font-size: 0.9rem; opacity: 0.7; margin-bottom: 30px;">Scan or type the Voucher ID to check validity.</p>
+        
+        <input type="text" id="voucherInput" placeholder="e.g. GH8274" autocomplete="off">
+        <button class="verify-btn" onclick="verifyVoucher()">Check Validity</button>
+
+        <div id="result"></div>
+
+        <a href="dash.html" class="nav-link">← Back to Dashboard</a>
+    </div>
+
+    <script>
+        function verifyVoucher() {
+    // 1. Get input and clean it (Uppercase and remove spaces)
+    const inputVal = document.getElementById('voucherInput').value.trim().toUpperCase();
+    const resultBox = document.getElementById('result');
+    
+    // 2. Access the shared database
+    const db = JSON.parse(localStorage.getItem('hotelBookings')) || [];
+    
+    // 3. Search logic (Checks both .id and .bookingID properties)
+    const foundBooking = db.find(b => {
+        const idToCheck = (b.id || b.bookingID || "").toUpperCase();
+        return idToCheck === inputVal;
+    });
+
+    resultBox.style.display = "block";
+
+    if (foundBooking) {
+        // Checking if the admin has actually confirmed it
+        if (foundBooking.status === 'Confirmed') {
+            resultBox.className = "result valid"; // Success Green
+            resultBox.innerHTML = `
+                <div style="font-size: 1.5rem; margin-bottom: 5px;">YES - VALID VOUCHER</div>
+                <div style="text-align: left; font-size: 0.9rem; margin-top: 10px; border-top: 1px solid rgba(255,255,255,0.1); pt-10;">
+                    <p><strong>Guest:</strong> ${foundBooking.name}</p>
+                    <p><strong>Room:</strong> ${foundBooking.room}</p>
+                    <p><strong>Stay:</strong> ${foundBooking.in} to ${foundBooking.out}</p>
+                </div>
+            `;
+        } else {
+            resultBox.className = "result pending"; // Yellow for Pending/Rejected
+            resultBox.innerHTML = `
+                <div style="font-size: 1.5rem; margin-bottom: 5px;">NO - NOT CONFIRMED</div>
+                <p>This ID exists, but the status is currently: <strong>${foundBooking.status}</strong></p>
+            `;
+        }
+    } else {
+        resultBox.className = "result invalid"; // Failure Red
+        resultBox.innerHTML = `
+            <div style="font-size: 1.5rem; margin-bottom: 5px;">NO - INVALID ID</div>
+            <p>No record found for ID: <strong>${inputVal}</strong></p>
+        `;
+    }
+}
+    </script>
+</body>
+</html>

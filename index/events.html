@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Offers | Grand Horizon</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@300;400&display=swap" rel="stylesheet">
+    <style>
+        :root { --gold: #d4af37; --brown: #2c1e14; --ivory: #fdfaf5; }
+        body { background: var(--brown); color: var(--ivory); font-family: 'Inter', sans-serif; margin: 0; }
+        nav { background: #1a110b; padding: 1.5rem; text-align: center; border-bottom: 1px solid var(--gold); }
+        nav a { color: var(--ivory); text-decoration: none; margin: 0 15px; text-transform: uppercase; font-size: 0.8rem; letter-spacing: 2px; }
+        
+        .container { max-width: 1100px; margin: 50px auto; padding: 20px; text-align: center; }
+        h1 { font-family: 'Playfair Display'; color: var(--gold); font-size: 2.8rem; margin-bottom: 10px; }
+        .sub-h { letter-spacing: 4px; font-size: 0.8rem; opacity: 0.7; margin-bottom: 50px; text-transform: uppercase; }
+        
+        /* The Grid System */
+        .event-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); 
+            gap: 40px; 
+            padding: 20px;
+        }
+
+        /* The Card Styling */
+        .event-card { 
+            background: #1a110b; 
+            border: 1px solid rgba(212,175,55,0.2); 
+            border-radius: 4px; 
+            overflow: hidden; 
+            transition: 0.3s ease;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .event-card:hover { transform: translateY(-10px); border-color: var(--gold); }
+
+        /* IMAGE FIX: maintains quality and prevents stretching */
+        .img-container {
+            width: 100%;
+            aspect-ratio: 16 / 9; /* Professional poster ratio */
+            overflow: hidden;
+            background: #000;
+        }
+
+        .event-card img { 
+            width: 100%; 
+            height: 100%; 
+            object-fit: contain; /* Shows full image without cropping */
+            display: block;
+        }
+
+        .event-content { padding: 25px; text-align: left; }
+        .event-date { color: var(--gold); font-size: 0.7rem; letter-spacing: 2px; font-weight: bold; text-transform: uppercase; }
+        .event-content h2 { font-family: 'Playfair Display'; margin: 10px 0; font-size: 1.5rem; color: var(--ivory); }
+        .event-desc { opacity: 0.8; font-size: 0.9rem; line-height: 1.6; }
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="index.html">Home</a>
+        <a href="booking.html">Book Now</a>
+        <a href="events.html" style="color:var(--gold)">Offers</a>
+        <a href="status.html">Check Status</a>
+    </nav>
+
+    <div class="container">
+        <h1>Exclusive Offers</h1>
+        <div class="sub-h">Grand Horizon Experiences</div>
+        <div class="event-grid" id="guestEventList"></div>
+    </div>
+
+    <script>
+        function loadEvents() {
+            const events = JSON.parse(localStorage.getItem('hotelEvents')) || [];
+            const container = document.getElementById('guestEventList');
+            
+            if(events.length === 0) {
+                container.innerHTML = '<p style="grid-column: 1/-1; opacity:0.5;">No active offers at the moment.</p>';
+                return;
+            }
+
+            container.innerHTML = events.map(ev => `
+                <div class="event-card">
+                    <div class="img-container">
+                        <img src="${ev.image}" alt="${ev.title}">
+                    </div>
+                    <div class="event-content">
+                        <span class="event-date">${ev.date}</span>
+                        <h2>${ev.title}</h2>
+                        <p class="event-desc">${ev.desc}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+        window.onload = loadEvents;
+    </script>
+</body>
+</html>

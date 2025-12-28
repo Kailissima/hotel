@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reservations | Grand Horizon</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root { --gold: #d4af37; --brown: #2c1e14; --ivory: #fdfaf5; --darker-brown: #1a110b;}
+        body {
+            margin: 0; font-family: 'Inter', sans-serif;
+            background: linear-gradient(rgba(44,30,20,0.8), rgba(44,30,20,0.8)), url('https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1920&q=80');
+            background-size: cover; background-attachment: fixed; color: var(--ivory);
+            display: flex; flex-direction: column; min-height: 100vh;
+        }
+        nav { background: var(--darker-brown); padding: 1.5rem; text-align: center; border-bottom: 1px solid var(--gold); }
+        nav a { color: var(--ivory); text-decoration: none; margin: 0 15px; text-transform: uppercase; font-size: 0.8rem; letter-spacing: 2px; transition: color 0.3s; }
+        nav a:hover { color: var(--gold); }
+
+        .container { flex:1; display:flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px; }
+
+        .booking-card {
+            background: rgba(255,255,255,0.05); backdrop-filter: blur(15px);
+            max-width: 900px; width: 100%; padding: 40px; border: 1px solid rgba(212,175,55,0.3); border-radius: 8px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+        }
+        h1 { font-family: 'Playfair Display'; text-align: center; color: var(--gold); font-size: 2.8rem; margin: 0; }
+        .subtitle { text-align:center; letter-spacing: 3px; font-size: 0.7rem; color: var(--ivory); opacity: 0.8; margin-bottom: 30px;}
+
+        .room-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 25px; margin-bottom: 20px; }
+        .room-card {
+            background: rgba(0,0,0,0.2); border: 1px solid rgba(212,175,55,0.2);
+            border-radius: 5px; overflow: hidden; text-align: left; cursor: pointer; transition: all 0.3s ease; position: relative;
+        }
+        .room-card:hover { transform: translateY(-5px); border-color: var(--gold); }
+        .room-card.selected { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold); background: rgba(212,175,55,0.1); }
+        
+        .avail-tag { position: absolute; top: 10px; right: 10px; background: #28a745; color: white; padding: 4px 8px; font-size: 0.65rem; border-radius: 3px; font-weight: bold; }
+
+        .room-card img { width: 100%; height: 180px; object-fit: cover; display: block; }
+        .room-info { padding: 15px; }
+        .room-info h3 { margin: 0 0 8px 0; color: var(--gold); font-family: 'Playfair Display', serif; font-size: 1.3rem; }
+        .room-info p { font-size: 0.85rem; color: var(--ivory); margin-bottom: 5px; opacity: 0.9; }
+        .room-price { font-size: 1.1rem; font-weight: 600; color: var(--gold); margin-top: 10px; }
+
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px;}
+        .group { display: flex; flex-direction: column; }
+        .full { grid-column: span 2; }
+        label { font-size: 0.7rem; color: var(--gold); text-transform: uppercase; margin-bottom: 5px; }
+        input { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); padding: 12px; color: white; border-radius: 4px; border: 1px solid rgba(212,175,55,0.2); }
+        
+        .btn { background: var(--gold); color: var(--brown); border: none; padding: 15px; font-weight: bold; cursor: pointer; margin-top: 20px; text-transform: uppercase; transition: 0.3s; width: 100%; border-radius: 4px;}
+        .btn:hover { background: var(--ivory); }
+
+        #totalCalculationBox {
+            background: rgba(212,175,55,0.1); border: 1px dashed var(--gold);
+            padding: 15px; margin-top: 20px; border-radius: 4px; display: none; text-align: center; color: var(--ivory);
+        }
+
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9); display: flex; align-items: center; justify-content: center; z-index: 2000;
+        }
+        .modal-content {
+            background: var(--brown); border: 2px solid var(--gold); padding: 40px; border-radius: 12px;
+            text-align: center; max-width: 400px; width: 90%; color: var(--ivory);
+        }
+    </style>
+</head>
+<body>
+   <nav>
+        <a href="index.html">Home</a>
+        <a href="booking.html">Book Now</a>
+        <a href="status.html">Check Status</a>
+        <a href="events.html">Event & Offers</a>
+    </nav>
+
+    <div class="container">
+        <div class="booking-card">
+            <h1>Grand Horizon</h1>
+            <p class="subtitle">LUXURY RESERVATIONS</p>
+
+            <div class="room-gallery">
+                <div class="room-card" data-room="Deluxe Suite" data-price="150000">
+                    <div class="avail-tag">50 Left</div>
+                    <img src="deluxe.jpg" alt="Deluxe">
+                    <div class="room-info">
+                        <h3>Deluxe Suite</h3>
+                        <p>Garden views & Premium comfort.</p>
+                        <div class="room-price">150,000 MMK / night</div>
+                    </div>
+                </div>
+                <div class="room-card" data-room="Executive Penthouse" data-price="300000">
+                    <div class="avail-tag">25 Left</div>
+                    <img src="executive.jpg" alt="Executive">
+                    <div class="room-info">
+                        <h3>Executive Penthouse</h3>
+                        <p>Private lounge & City Skyline.</p>
+                        <div class="room-price">300,000 MMK / night</div>
+                    </div>
+                </div>
+                <div class="room-card" data-room="Presidential Villa" data-price="700000">
+                    <div class="avail-tag">10 Left</div>
+                    <img src="pres.jpg" alt="Presidential">
+                    <div class="room-info">
+                        <h3>Presidential Villa</h3>
+                        <p>Private pool & Butler service.</p>
+                        <div class="room-price">700,000 MMK / night</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="totalCalculationBox"></div>
+
+            <form class="form-grid" id="resForm">
+                <div class="group full"><label>Full Name</label><input type="text" id="name" required></div>
+                <div class="group"><label>Phone Number</label><input type="tel" id="phone" placeholder="09..." required></div>
+                <div class="group"><label>Email Address (Optional)</label><input type="email" id="email" placeholder="Optional"></div>
+                <div class="group"><label>Check In</label><input type="date" id="in" required></div>
+                <div class="group"><label>Check Out</label><input type="date" id="out" required></div>
+                <button type="submit" class="btn full" id="submitBtn">Send Request</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let selectedRoom = null;
+        const cards = document.querySelectorAll('.room-card');
+
+        cards.forEach(card => {
+            card.addEventListener('click', () => {
+                cards.forEach(c => c.classList.remove('selected'));
+                card.classList.add('selected');
+                selectedRoom = { name: card.dataset.room, price: parseFloat(card.dataset.price) };
+                updateTotal();
+            });
+        });
+
+        function updateTotal() {
+            const cin = document.getElementById('in').value;
+            const cout = document.getElementById('out').value;
+            const totalBox = document.getElementById('totalCalculationBox'); // Match HTML ID
+
+            if(cin && cout && selectedRoom) {
+                const nights = Math.ceil((new Date(cout) - new Date(cin)) / (1000 * 3600 * 24));
+                if(nights > 0) {
+                    const total = nights * selectedRoom.price;
+                    totalBox.style.display = 'block';
+                    totalBox.innerHTML = `
+                        <strong style="color:var(--gold); font-size:1.2rem;">${selectedRoom.name}</strong><br>
+                        Total for ${nights} night(s): ${total.toLocaleString()} MMK<br>
+                        <small style="opacity:0.8;">50% Deposit Required: ${(total/2).toLocaleString()} MMK</small>
+                    `;
+                } else {
+                    totalBox.style.display = 'none';
+                }
+            }
+        }
+
+        document.getElementById('in').addEventListener('change', updateTotal);
+        document.getElementById('out').addEventListener('change', updateTotal);
+
+        // This matches the form ID now
+        document.getElementById('resForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            if(!selectedRoom) {
+                alert("Please select a room type from the gallery above first.");
+                return;
+            }
+
+            const newId = 'GH' + Math.floor(100000 + Math.random() * 900000);
+            const booking = {
+                id: newId,
+                name: document.getElementById('name').value,
+                phone: document.getElementById('phone').value,
+                email: document.getElementById('email').value || "N/A",
+                in: document.getElementById('in').value,
+                out: document.getElementById('out').value,
+                room: selectedRoom.name,
+                pricePerNight: selectedRoom.price,
+                status: 'Pending'
+            };
+
+            const db = JSON.parse(localStorage.getItem('hotelBookings')) || [];
+            db.push(booking);
+            localStorage.setItem('hotelBookings', JSON.stringify(db));
+
+            // Success Modal
+            const modal = document.createElement('div');
+            modal.className = 'modal-overlay';
+            modal.innerHTML = `
+                <div class="modal-content">
+                    <h2 style="color:var(--gold); font-family:'Playfair Display';">Request Sent!</h2>
+                    <p>Your booking request is being processed. Please save your Voucher ID:</p>
+                    <h1 style="letter-spacing:5px; color:white; background:rgba(0,0,0,0.3); padding:10px; border-radius:5px;">${newId}</h1>
+                    <p style="font-size:0.8rem; opacity:0.7;">Check your status in a few minutes to see if it's approved.</p>
+                    <button onclick="copyAndGo('${newId}')" class="btn">Copy ID & Check Status</button>
+                </div>`;
+            document.body.appendChild(modal);
+        });
+
+        window.copyAndGo = (id) => {
+            navigator.clipboard.writeText(id).then(() => {
+                alert("Voucher ID copied to clipboard!");
+                window.location.href = "status.html";
+            });
+        };
+    </script>
+</body>
+</html>
